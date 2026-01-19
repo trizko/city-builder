@@ -119,8 +119,12 @@ fn handle_edge_pan(
     time: Res<Time>,
     window: Query<&Window, With<PrimaryWindow>>,
     mut rig: ResMut<CameraRig>,
+    camera_query: Query<&Transform, With<MainCamera>>,
 ) {
     let Ok(window) = window.single() else {
+        return;
+    };
+    let Ok(camera_transform) = camera_query.single() else {
         return;
     };
     let Some(cursor) = window.cursor_position() else {
@@ -147,9 +151,16 @@ fn handle_edge_pan(
     }
 
     let speed = 8.0;
-    let delta = direction.normalize_or_zero() * speed * time.delta_secs();
-    rig.focus.x += delta.x;
-    rig.focus.z += delta.y;
+    let right = camera_transform.right();
+    let forward = camera_transform.forward();
+    let right_xz = Vec3::new(right.x, 0.0, right.z).normalize_or_zero();
+    let forward_xz = Vec3::new(forward.x, 0.0, forward.z).normalize_or_zero();
+
+    let movement = (right_xz * direction.x - forward_xz * direction.y)
+        .normalize_or_zero()
+        * speed
+        * time.delta_secs();
+    rig.focus += movement;
 }
 
 fn sync_camera(
