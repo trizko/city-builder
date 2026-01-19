@@ -14,13 +14,11 @@ pub enum TechId {
 #[derive(Debug, Clone)]
 pub struct TechNode {
     pub id: TechId,
-    #[allow(dead_code)]
     pub name: &'static str,
     pub prerequisites: Vec<TechId>,
     pub research_time: f32,
     pub research_cost: ResourceStore,
     pub unlocked: bool,
-    #[allow(dead_code)]
     pub unlocks: Vec<BuildingKind>,
 }
 
@@ -47,9 +45,14 @@ impl TechTree {
         self.nodes.get(&tech).map(|node| node.unlocked).unwrap_or(false)
     }
 
-    pub fn current_research(&self) -> Option<(TechId, f32, f32)> {
-        self.current
-            .and_then(|id| self.nodes.get(&id).map(|node| (id, self.progress, node.research_time)))
+    pub fn current_research_details(
+        &self,
+    ) -> Option<(&'static str, f32, f32, &[BuildingKind])> {
+        self.current.and_then(|id| {
+            self.nodes
+                .get(&id)
+                .map(|node| (node.name, self.progress, node.research_time, node.unlocks.as_slice()))
+        })
     }
 }
 

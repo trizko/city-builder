@@ -15,7 +15,6 @@ pub enum BuildingKind {
 
 #[derive(Debug, Clone)]
 pub struct BuildingTemplate {
-    #[allow(dead_code)]
     pub name: &'static str,
     pub size: IVec2,
     pub height: f32,
@@ -115,17 +114,25 @@ impl BuildingCatalog {
     }
 }
 
+impl BuildingKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            BuildingKind::House => "House",
+            BuildingKind::Farm => "Farm",
+            BuildingKind::PowerPlant => "Power Plant",
+            BuildingKind::Road => "Road",
+        }
+    }
+}
+
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Building {
-    #[allow(dead_code)]
     pub kind: BuildingKind,
-    #[allow(dead_code)]
     pub origin: TilePos,
 }
 
 #[derive(Component, Debug, Clone)]
 pub struct OccupiesTiles {
-    #[allow(dead_code)]
     pub tiles: Vec<TilePos>,
 }
 

@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 
+use crate::buildings::{Building, BuildingCatalog, OccupiesTiles};
 use crate::population::CityStats;
 use crate::resources::CityResources;
 use crate::tech::TechTree;
@@ -41,22 +42,43 @@ fn update_hud(
     tech_tree: Res<TechTree>,
     game_time: Res<GameTime>,
     cursor: Res<Cursor>,
+    catalog: Res<BuildingCatalog>,
+    buildings: Query<(&Building, &OccupiesTiles)>,
     mut text_query: Query<&mut Text, With<HudText>>,
 ) {
     let hours = game_time.time_of_day.floor() as i32;
     let minutes = ((game_time.time_of_day.fract()) * 60.0).floor() as i32;
     let time_label = format!("{:02}:{:02}", hours, minutes);
     let tech_status = tech_tree
-        .current_research()
-        .map(|(_, progress, total)| format!("Research: {:.1}/{:.1}s", progress, total))
+        .current_research_details()
+        .map(|(name, progress, total, unlocks)| {
+            let unlocks_label = unlocks
+                .iter()
+                .map(|kind| kind.label())
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!(
+                "Research: {} {:.1}/{:.1}s -> {}",
+                name, progress, total, unlocks_label
+            )
+        })
         .unwrap_or_else(|| "Research: idle".to_string());
+
+    let building_label = buildings
+        .iter()
+        .find(|(_, occupies)| occupies.tiles.contains(&cursor.pos))
+        .map(|(building, _)| {
+            let template = catalog.get(building.kind);
+            format!("{} (origin {}, {})", template.name, building.origin.x, building.origin.y)
+        })
+        .unwrap_or_else(|| "Empty".to_string());
 
     let Ok(mut text) = text_query.single_mut() else {
         return;
     };
 
     text.0 = format!(
-        "Resources: {}\nPopulation: {:.1} (Housing: {}, Jobs: {}, Employed: {:.1})\n{}\nTime: {} (x{:.1})\nCursor: ({}, {})\nControls: Mouse moves cursor | 1 House | 2 Farm | 3 Power | 4 Road | Space pause | +/- speed",
+        "Resources: {}\nPopulation: {:.1} (Housing: {}, Jobs: {}, Employed: {:.1})\n{}\nTime: {} (x{:.1})\nCursor: ({}, {}) {}\nControls: Mouse moves cursor | 1 House | 2 Farm | 3 Power | 4 Road | Space pause | +/- speed",
         resources.store.to_lines(),
         stats.population,
         stats.housing_capacity,
@@ -67,5 +89,6 @@ fn update_hud(
         game_time.speed,
         cursor.pos.x,
         cursor.pos.y,
+        building_label,
     );
 }
