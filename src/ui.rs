@@ -56,7 +56,7 @@ fn update_hud(
     };
 
     text.0 = format!(
-        "Resources: {}\nPopulation: {:.1} (Housing: {}, Jobs: {}, Employed: {:.1})\n{}\nTime: {} (x{:.1})\nCursor: ({}, {})\nControls: WASD/Arrows move cursor | 1 House | 2 Farm | 3 Power | 4 Road | Space pause | +/- speed",
+        "Resources: {}\nPopulation: {:.1} (Housing: {}, Jobs: {}, Employed: {:.1})\n{}\nTime: {} (x{:.1})\nCursor: ({}, {})\nControls: Mouse moves cursor | 1 House | 2 Farm | 3 Power | 4 Road | Space pause | +/- speed",
         resources.store.to_lines(),
         stats.population,
         stats.housing_capacity,

@@ -125,15 +125,10 @@ fn spawn_cursor(
 fn update_cursor_from_mouse(
     mut cursor: ResMut<Cursor>,
     grid: Res<MapGrid>,
-    camera_query: Query<(&Camera, &GlobalTransform), (With<Camera3d>, Without<Camera2d>)>,
-    window_query: Query<&Window, With<PrimaryWindow>>,
+    camera_query: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
+    window: Single<&Window>,
 ) {
-    let Ok((camera, camera_transform)) = camera_query.get_single() else {
-        return;
-    };
-    let Ok(window) = window_query.get_single() else {
-        return;
-    };
+    let (camera, camera_transform) = *camera_query;
     let Some(cursor_position) = window.cursor_position() else {
         return;
     };
