@@ -7,7 +7,9 @@ mod time;
 mod ui;
 mod world;
 
+use bevy::input::mouse::MouseWheel;
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
 
 use buildings::BuildingsPlugin;
 use citizens::CitizensPlugin;
@@ -39,8 +41,19 @@ fn main() {
             UiPlugin,
         ))
         .add_systems(Startup, setup_scene)
+        .add_systems(Update, (handle_camera_zoom, handle_edge_pan, sync_camera))
         .run();
 }
+
+#[derive(Resource)]
+struct CameraRig {
+    focus: Vec3,
+    distance: f32,
+    height: f32,
+}
+
+#[derive(Component)]
+struct MainCamera;
 
 fn setup_scene(
     mut commands: Commands,
@@ -74,5 +87,83 @@ fn setup_scene(
     commands.spawn((
         Camera3d::default(),
         Transform::from_xyz(center.x + 12.0, 18.0, center.z + 18.0).looking_at(center, Vec3::Y),
+        MainCamera,
     ));
+
+    commands.insert_resource(CameraRig {
+        focus: center,
+        distance: 18.0,
+        height: 18.0,
+    });
+}
+
+fn handle_camera_zoom(
+    mut scroll_events: MessageReader<MouseWheel>,
+    mut rig: ResMut<CameraRig>,
+) {
+    let mut zoom_delta = 0.0f32;
+    for event in scroll_events.read() {
+        zoom_delta += event.y;
+    }
+
+    if zoom_delta.abs() < f32::EPSILON {
+        return;
+    }
+
+    let zoom_factor = 1.0 - zoom_delta * 0.08;
+    rig.distance = (rig.distance * zoom_factor).clamp(6.0, 48.0);
+    rig.height = (rig.height * zoom_factor).clamp(6.0, 48.0);
+}
+
+fn handle_edge_pan(
+    time: Res<Time>,
+    window: Query<&Window, With<PrimaryWindow>>,
+    mut rig: ResMut<CameraRig>,
+) {
+    let Ok(window) = window.single() else {
+        return;
+    };
+    let Some(cursor) = window.cursor_position() else {
+        return;
+    };
+
+    let edge = 24.0;
+    let mut direction = Vec2::ZERO;
+
+    if cursor.x <= edge {
+        direction.x -= 1.0;
+    } else if cursor.x >= window.width() - edge {
+        direction.x += 1.0;
+    }
+
+    if cursor.y <= edge {
+        direction.y -= 1.0;
+    } else if cursor.y >= window.height() - edge {
+        direction.y += 1.0;
+    }
+
+    if direction == Vec2::ZERO {
+        return;
+    }
+
+    let speed = 8.0;
+    let delta = direction.normalize_or_zero() * speed * time.delta_secs();
+    rig.focus.x += delta.x;
+    rig.focus.z += delta.y;
+}
+
+fn sync_camera(
+    rig: Res<CameraRig>,
+    mut cameras: Query<&mut Transform, With<MainCamera>>,
+) {
+    if !rig.is_changed() {
+        return;
+    }
+
+    let Ok(mut transform) = cameras.single_mut() else {
+        return;
+    };
+    let offset = Vec3::new(rig.distance, rig.height, rig.distance);
+    transform.translation = rig.focus + offset;
+    transform.look_at(rig.focus, Vec3::Y);
 }
